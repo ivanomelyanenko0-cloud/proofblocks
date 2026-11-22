@@ -49,6 +49,9 @@ function prfbl_get_extension_points() {
 			'proofblocks_counter_render_extra'             => 'filter',
 			// (array $atts, array $attrs) => array   extra data-* attributes on the Counter wrapper.
 			'proofblocks_counter_wrapper_attributes'       => 'filter',
+			// (?array $result, string $source, array $attrs, ?WP_Block $block) => ?array   value of a Counter number source
+			// another plugin adds: array( 'value' => number|null, 'text' => string, 'fixed' => bool, 'live_url' => string ).
+			'proofblocks_counter_source_value'             => 'filter',
 			// (array $icons) => array   extended icon library for the Counter
 			// picker; each entry is slug => array('label' => ..., 'path' => ...
 			// SVG path data), rendered server-side by

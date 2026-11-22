@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: ProofBlocks – Pricing Table, Call to Action & Counter Blocks 1.2.0\n"
+"Project-Id-Version: ProofBlocks – Pricing Table, Call to Action & Counter Blocks 1.3.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/proofblocks\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-08T00:52:43+00:00\n"
+"POT-Creation-Date: 2026-11-22T02:55:06+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.7.1\n"
 "X-Domain: proofblocks\n"
@@ -70,6 +70,41 @@ msgstr ""
 #: includes/class-prfbl-design-tokens.php:97
 msgid "Amber Gold"
 msgstr ""
+
+#. translators: %s: number of years.
+#: includes/counter-time.php:156
+msgid "%s year"
+msgid_plural "%s years"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of months.
+#: includes/counter-time.php:160
+msgid "%s month"
+msgid_plural "%s months"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of days.
+#: includes/counter-time.php:164
+msgid "%s day"
+msgid_plural "%s days"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of hours.
+#: includes/counter-time.php:168
+msgid "%s hour"
+msgid_plural "%s hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of minutes.
+#: includes/counter-time.php:172
+msgid "%s minute"
+msgid_plural "%s minutes"
+msgstr[0] ""
+msgstr[1] ""
 
 #: includes/icon-library.php:22
 msgid "Clock"
@@ -500,11 +535,107 @@ msgid "e.g. Be the first to review"
 msgstr ""
 
 #: build/blocks/counter/index.js:6
+msgid "Years and months"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "Years"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "Years, months and days"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "Months"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "Days"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "Days, hours and minutes"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "Monday"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "Tuesday"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "Wednesday"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "Thursday"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "Friday"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "Saturday"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "Sunday"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "Daily cut-off time"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "In your site's time zone (Settings → General), whatever the visitor's own time zone is. After the cut-off the timer moves on to the next working day."
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "Working days"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "Days off"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "One per line: 2026-12-31 for a single date, 12-25 for the same day every year."
+msgstr ""
+
+#: build/blocks/counter/index.js:6
 msgid "No icon"
 msgstr ""
 
 #: build/blocks/counter/index.js:6
+msgid "A number I enter"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "How many are left in stock (WooCommerce)"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "How many have sold (WooCommerce)"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "Number of reviews (WooCommerce)"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "Average star rating (WooCommerce)"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
 msgid "00:00:00:00"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "Pick a start date"
 msgstr ""
 
 #: build/blocks/counter/index.js:6
@@ -528,31 +659,31 @@ msgid "Countdown"
 msgstr ""
 
 #: build/blocks/counter/index.js:6
+msgid "Time since"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "Time since settings"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "Start date"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "For example when the shop opened. Shows \"12 years 4 months\" and stays correct by itself."
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "Show as"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
 msgid "Number settings"
 msgstr ""
 
 #: build/blocks/counter/index.js:6
 msgid "Number to show"
-msgstr ""
-
-#: build/blocks/counter/index.js:6
-msgid "A number I enter"
-msgstr ""
-
-#: build/blocks/counter/index.js:6
-msgid "How many are left in stock (WooCommerce)"
-msgstr ""
-
-#: build/blocks/counter/index.js:6
-msgid "How many have sold (WooCommerce)"
-msgstr ""
-
-#: build/blocks/counter/index.js:6
-msgid "Number of reviews (WooCommerce)"
-msgstr ""
-
-#: build/blocks/counter/index.js:6
-msgid "Average star rating (WooCommerce)"
 msgstr ""
 
 #: build/blocks/counter/index.js:6
@@ -581,6 +712,10 @@ msgstr ""
 
 #: build/blocks/counter/index.js:6
 msgid "A date I choose"
+msgstr ""
+
+#: build/blocks/counter/index.js:6
+msgid "A daily cut-off (e.g. order by 4 pm)"
 msgstr ""
 
 #: build/blocks/counter/index.js:6
@@ -729,7 +864,7 @@ msgstr ""
 
 #: build/blocks/counter/block.json
 msgctxt "block description"
-msgid "An animated number counter or a countdown to a date."
+msgid "An animated number counter, a countdown to a date or daily cut-off, or the time since a date."
 msgstr ""
 
 #: build/blocks/counter/block.json
@@ -745,6 +880,16 @@ msgstr ""
 #: build/blocks/counter/block.json
 msgctxt "block keyword"
 msgid "timer"
+msgstr ""
+
+#: build/blocks/counter/block.json
+msgctxt "block keyword"
+msgid "since"
+msgstr ""
+
+#: build/blocks/counter/block.json
+msgctxt "block keyword"
+msgid "deadline"
 msgstr ""
 
 #: build/blocks/pricing-table/block.json

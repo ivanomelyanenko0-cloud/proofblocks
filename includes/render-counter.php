@@ -89,12 +89,41 @@ function prfbl_render_counter( $attributes, $content, $block = null ) {
 		}
 	}
 
+	// Time since a date: real text in the HTML, recomputed by view.js (see
+	// counter-time.php). The date replaces save.js's data-pb-date, which
+	// holds the countdown date for this mode.
+	$value_text = null;
+	if ( 'since' === $mode ) {
+		$since_date = isset( $attributes['sinceDate'] ) ? (string) $attributes['sinceDate'] : '';
+		$units      = prfbl_validate_enum( isset( $attributes['sinceUnits'] ) ? $attributes['sinceUnits'] : 'ym', prfbl_since_unit_sets(), 'ym' );
+		$parts      = prfbl_since_parts( $since_date, $units );
+
+		$wrapper_atts['data-pb-date']         = null === $parts ? '' : $since_date;
+		$wrapper_atts['data-pb-units']        = $units;
+		$wrapper_atts['data-pb-since-values'] = null === $parts ? '' : implode( ',', array_column( $parts, 1 ) );
+
+		$value_text = null === $parts ? '' : prfbl_format_since( $parts );
+	}
+
+	// Daily cut-off: the next few weeks of cut-offs, worked out in the
+	// site's time zone (see counter-time.php).
+	if ( 'countdown' === $mode && isset( $attributes['countdownSource'] ) && 'daily' === $attributes['countdownSource'] ) {
+		$deadlines = prfbl_daily_deadlines(
+			isset( $attributes['dailyCutoff'] ) ? $attributes['dailyCutoff'] : '',
+			isset( $attributes['dailyDays'] ) ? $attributes['dailyDays'] : array( 1, 2, 3, 4, 5 ),
+			prfbl_parse_holidays( isset( $attributes['dailyHolidays'] ) ? $attributes['dailyHolidays'] : '' )
+		);
+
+		$wrapper_atts['data-pb-source']    = 'daily';
+		$wrapper_atts['data-pb-deadlines'] = implode( ',', $deadlines );
+		$wrapper_atts['data-pb-date']      = $deadlines ? gmdate( 'c', $deadlines[0] ) : '';
+	}
+
 	// Live stock is printed as is, without the count-up: a stock level
 	// isn't an achievement to animate, and counting up from zero would show
 	// "0 left" first. The real number is in the HTML for visitors without
 	// JS; view.js re-checks it, since a page cache can serve this markup
 	// long after the stock changed.
-	$value_text = null;
 	if ( 'number' === $mode && isset( $attributes['numberSource'] ) && 'wc_stock' === $attributes['numberSource'] ) {
 		$product_id   = isset( $attributes['productId'] ) ? absint( $attributes['productId'] ) : 0;
 		$variation_id = $product_id && isset( $attributes['variationId'] ) ? absint( $attributes['variationId'] ) : 0;
@@ -157,6 +186,45 @@ function prfbl_render_counter( $attributes, $content, $block = null ) {
 		}
 
 		if ( null === $live && 'hide' === $fallback ) {
+			$classes[] = 'proofblocks-counter--no-sale';
+		}
+	}
+
+	// A number source added by another plugin (ProofBlocks Pro's sales
+	// goal and recent sales). Same contract as the WooCommerce numbers: the
+	// real value in the HTML, optionally re-checked by view.js from
+	// `live_url`; `fixed` prints the text as is instead of counting up.
+	$own_sources = array( 'manual', 'wc_stock', 'wc_sold', 'wc_reviews', 'wc_rating' );
+	if ( 'number' === $mode && ! empty( $attributes['numberSource'] ) && ! in_array( $attributes['numberSource'], $own_sources, true ) ) {
+		$source = sanitize_key( $attributes['numberSource'] );
+		$custom = apply_filters( 'proofblocks_counter_source_value', null, $source, $attributes, $block );
+		// No plugin answers for this source any more (e.g. it was
+		// deactivated): treat it as "no data" rather than falling back to
+		// the manual number, which would be made up.
+		if ( ! is_array( $custom ) ) {
+			$custom = array( 'value' => null );
+		}
+		$has_value  = isset( $custom['value'] ) && null !== $custom['value'];
+		$fallback   = prfbl_validate_enum( isset( $attributes['wcFallback'] ) ? $attributes['wcFallback'] : 'hide', array( 'hide', 'expired-text' ), 'hide' );
+		$empty_text = isset( $attributes['wcEmptyText'] ) ? (string) $attributes['wcEmptyText'] : '';
+		$prefix     = isset( $attributes['numberPrefix'] ) ? (string) $attributes['numberPrefix'] : '';
+		$suffix     = isset( $attributes['numberSuffix'] ) ? (string) $attributes['numberSuffix'] : '';
+		$text       = isset( $custom['text'] ) ? (string) $custom['text'] : ( $has_value ? (string) $custom['value'] : '' );
+
+		$wrapper_atts['data-pb-value']      = $has_value ? (string) $custom['value'] : '';
+		$wrapper_atts['data-pb-source']     = $source;
+		$wrapper_atts['data-pb-fallback']   = $fallback;
+		$wrapper_atts['data-pb-empty-text'] = $empty_text;
+		if ( ! empty( $custom['fixed'] ) ) {
+			$wrapper_atts['data-pb-fixed'] = '1';
+		}
+		if ( ! empty( $custom['live_url'] ) ) {
+			$wrapper_atts['data-pb-live-url'] = esc_url_raw( $custom['live_url'] );
+		}
+
+		$value_text = $has_value ? $prefix . $text . $suffix : $empty_text;
+
+		if ( ! $has_value && 'hide' === $fallback ) {
 			$classes[] = 'proofblocks-counter--no-sale';
 		}
 	}
@@ -224,7 +292,8 @@ function prfbl_render_counter( $attributes, $content, $block = null ) {
 
 	// Insert extra markup (e.g. Pro's odometer digit wrapper) just before the closing tag.
 	if ( $extra ) {
-		$content = preg_replace( '/<\/div>\s*$/', $extra . '</div>', $content, 1 );
+		// Escaped for the replacement string: a price such as "$351" would otherwise be read as a backreference.
+		$content = preg_replace( '/<\/div>\s*$/', str_replace( array( '\\', '$' ), array( '\\\\', '\\$' ), $extra ) . '</div>', $content, 1 );
 	}
 
 	return wp_kses( $content, prfbl_block_body_allowed_html() );

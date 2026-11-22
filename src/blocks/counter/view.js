@@ -1,4 +1,5 @@
 import '../../shared/view-animations';
+import { sinceParts, formatSince, pageLocale } from '../../shared/time-since';
 
 /**
  * Number count-up / countdown frontend behavior. Reads the data-pb-* attributes
@@ -89,6 +90,11 @@ function startCountdown( el, dateAttr ) {
 		}
 	}
 
+	// Daily cut-off with no working day left in the baked-in list.
+	if ( ! hasTarget && 'daily' === el.getAttribute( 'data-pb-source' ) ) {
+		valueEl.textContent = expiredText;
+	}
+
 	el.dispatchEvent( new window.CustomEvent( 'proofblocks:countdown', { bubbles: true, detail: { target: hasTarget ? target : null } } ) );
 
 	if ( ! hasTarget ) {
@@ -98,6 +104,11 @@ function startCountdown( el, dateAttr ) {
 	( function tick() {
 		var remaining = target - Date.now();
 		if ( remaining <= 0 ) {
+			// Daily cut-off: roll straight over to the next one.
+			if ( 'daily' === el.getAttribute( 'data-pb-source' ) ) {
+				startCountdown( el, nextDeadline( el ) );
+				return;
+			}
 			valueEl.textContent = expiredText;
 			return;
 		}
@@ -252,7 +263,100 @@ function initStock( el ) {
 	refreshStock( el );
 }
 
+/**
+ * Daily cut-off (data-pb-source="daily"): the server bakes the next few
+ * weeks of cut-offs into data-pb-deadlines as Unix timestamps, already in
+ * the store's time zone and without closed days or holidays. The first one
+ * still ahead is the target; a page served from cache picks the right one
+ * too.
+ *
+ * @return {string} ISO date, or '' when none is left.
+ */
+function nextDeadline( el ) {
+	var list = ( el.getAttribute( 'data-pb-deadlines' ) || '' ).split( ',' );
+	var now = Date.now();
+	for ( var i = 0; i < list.length; i++ ) {
+		var t = parseInt( list[ i ], 10 ) * 1000;
+		if ( t > now ) {
+			return new Date( t ).toISOString();
+		}
+	}
+	return '';
+}
+
+/**
+ * Time since a date (mode "since"). The server's text stays unless the
+ * numbers changed since the page was built (a cached page, or the
+ * days/hours/minutes set ticking over), so visitors don't see it flicker
+ * between two wordings of the same thing.
+ */
+function initSince( el ) {
+	var valueEl = el.querySelector( '.proofblocks-counter__value' );
+	var date = el.getAttribute( 'data-pb-date' );
+	var units = el.getAttribute( 'data-pb-units' ) || 'ym';
+	if ( ! valueEl || ! date ) {
+		return;
+	}
+	var shown = el.getAttribute( 'data-pb-since-values' ) || '';
+	var locale = pageLocale();
+
+	( function update() {
+		var parts = sinceParts( date, units );
+		if ( ! parts ) {
+			return;
+		}
+		var values = parts.map( function ( part ) {
+			return part[ 1 ];
+		} ).join( ',' );
+		if ( values !== shown ) {
+			shown = values;
+			valueEl.textContent = formatSince( parts, locale );
+		}
+		if ( 'dhm' === units ) {
+			// Next whole minute.
+			window.setTimeout( update, 60000 - ( Date.now() % 60000 ) + 50 );
+		}
+	} )();
+}
+
+/**
+ * A number source another plugin adds (see proofblocks_counter_source_value
+ * in render-counter.php). The live URL returns { value, text }; a new value
+ * replaces the baked-in one, a missing one applies the block's fallback.
+ */
+function refreshCustomNumber( el ) {
+	var url = el.getAttribute( 'data-pb-live-url' );
+	if ( ! url || ! window.fetch ) {
+		return;
+	}
+	window.fetch( url, { credentials: 'omit' } )
+		.then( function ( response ) {
+			return response.ok ? response.json() : Promise.reject();
+		} )
+		.then( function ( data ) {
+			var live = data && null !== data.value && undefined !== data.value ? String( data.value ) : '';
+			if ( live === ( el.getAttribute( 'data-pb-value' ) || '' ) ) {
+				return;
+			}
+			var valueEl = el.querySelector( '.proofblocks-counter__value' );
+			el.pbLiveSettled = true;
+			el.setAttribute( 'data-pb-value', live );
+			el.classList.toggle( 'proofblocks-counter--no-sale', ! live && 'hide' === el.getAttribute( 'data-pb-fallback' ) );
+			if ( valueEl ) {
+				valueEl.textContent = live
+					? ( el.getAttribute( 'data-pb-prefix' ) || '' ) + ( data.text || live ) + ( el.getAttribute( 'data-pb-suffix' ) || '' )
+					: el.getAttribute( 'data-pb-empty-text' ) || '';
+			}
+			el.dispatchEvent( new window.CustomEvent( 'proofblocks:livevalue', { bubbles: true, detail: { source: el.getAttribute( 'data-pb-source' ), value: live ? parseFloat( live ) : null } } ) );
+		} )
+		.catch( function () {} );
+}
+
 function initCountdown( el ) {
+	if ( 'daily' === el.getAttribute( 'data-pb-source' ) ) {
+		startCountdown( el, nextDeadline( el ) );
+		return;
+	}
 	startCountdown( el, el.getAttribute( 'data-pb-date' ) );
 	if ( 'wc_sale' === el.getAttribute( 'data-pb-source' ) ) {
 		refreshSaleEnd( el );
@@ -288,6 +392,11 @@ function initCounters() {
 			return;
 		}
 
+		if ( 'since' === mode ) {
+			initSince( el );
+			return;
+		}
+
 		if ( 'number' !== mode ) {
 			return;
 		}
@@ -297,6 +406,14 @@ function initCounters() {
 		if ( 'wc_stock' === source ) {
 			initStock( el );
 			return;
+		}
+
+		if ( source && 'manual' !== source && ! LIVE_KEYS[ source ] ) {
+			refreshCustomNumber( el );
+			// Text such as "3 420 ₴ of 5 000 ₴", or no value at all: nothing to count up.
+			if ( el.hasAttribute( 'data-pb-fixed' ) || '' === ( el.getAttribute( 'data-pb-value' ) || '' ) ) {
+				return;
+			}
 		}
 
 		if ( LIVE_KEYS[ source ] ) {

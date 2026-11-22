@@ -1,14 +1,74 @@
 import { __ } from '@wordpress/i18n';
 import { applyFilters } from '@wordpress/hooks';
 import { useBlockProps, InspectorControls, RichText } from '@wordpress/block-editor';
-import { PanelBody, Button, ButtonGroup, TextControl, RangeControl, SelectControl } from '@wordpress/components';
+import { PanelBody, Button, ButtonGroup, TextControl, TextareaControl, RangeControl, SelectControl, CheckboxControl, BaseControl } from '@wordpress/components';
 import { FREE_TOKEN_PRESETS } from '../../shared/design-tokens';
 import { COUNTER_ICONS } from '../../shared/icons';
 import { DesignPresetPicker } from '../../shared/design-presets';
 import WooSourceControls, { useLiveProduct, liveValueFor } from './woo-source';
+import { sinceParts, formatSince, pageLocale } from '../../shared/time-since';
 
 // numberSource => the kind WooSourceControls / liveValueFor() use.
 const WOO_NUMBER_KINDS = { wc_stock: 'stock', wc_sold: 'sold', wc_reviews: 'reviews', wc_rating: 'rating' };
+
+const SINCE_UNITS = [
+	{ value: 'ym', label: __( 'Years and months', 'proofblocks' ) },
+	{ value: 'y', label: __( 'Years', 'proofblocks' ) },
+	{ value: 'ymd', label: __( 'Years, months and days', 'proofblocks' ) },
+	{ value: 'm', label: __( 'Months', 'proofblocks' ) },
+	{ value: 'd', label: __( 'Days', 'proofblocks' ) },
+	{ value: 'dhm', label: __( 'Days, hours and minutes', 'proofblocks' ) },
+];
+
+// 1 = Monday ... 0 = Sunday, in the order shops usually list them.
+const WEEKDAYS = [
+	[ 1, __( 'Monday', 'proofblocks' ) ],
+	[ 2, __( 'Tuesday', 'proofblocks' ) ],
+	[ 3, __( 'Wednesday', 'proofblocks' ) ],
+	[ 4, __( 'Thursday', 'proofblocks' ) ],
+	[ 5, __( 'Friday', 'proofblocks' ) ],
+	[ 6, __( 'Saturday', 'proofblocks' ) ],
+	[ 0, __( 'Sunday', 'proofblocks' ) ],
+];
+
+function DailyDeadlineControls( { attributes, setAttributes } ) {
+	const days = Array.isArray( attributes.dailyDays ) ? attributes.dailyDays : [];
+	const toggle = ( day, on ) => {
+		const next = days.filter( ( d ) => d !== day );
+		if ( on ) {
+			next.push( day );
+		}
+		setAttributes( { dailyDays: next.sort() } );
+	};
+	return (
+		<>
+			<TextControl
+				label={ __( 'Daily cut-off time', 'proofblocks' ) }
+				type="time"
+				value={ attributes.dailyCutoff }
+				onChange={ ( value ) => setAttributes( { dailyCutoff: value } ) }
+				help={ __( 'In your site\'s time zone (Settings → General), whatever the visitor\'s own time zone is. After the cut-off the timer moves on to the next working day.', 'proofblocks' ) }
+			/>
+			<BaseControl label={ __( 'Working days', 'proofblocks' ) } id="proofblocks-daily-days">
+				{ WEEKDAYS.map( ( [ day, label ] ) => (
+					<CheckboxControl
+						key={ day }
+						label={ label }
+						checked={ days.includes( day ) }
+						onChange={ ( on ) => toggle( day, on ) }
+					/>
+				) ) }
+			</BaseControl>
+			<TextareaControl
+				label={ __( 'Days off', 'proofblocks' ) }
+				value={ attributes.dailyHolidays }
+				onChange={ ( value ) => setAttributes( { dailyHolidays: value } ) }
+				help={ __( 'One per line: 2026-12-31 for a single date, 12-25 for the same day every year.', 'proofblocks' ) }
+				rows={ 3 }
+			/>
+		</>
+	);
+}
 
 function TokenSwatches( { value, onChange, allowNone = false } ) {
 	return (
@@ -187,6 +247,24 @@ export default function Edit( { attributes, setAttributes } ) {
 	const blockProps = useBlockProps( { className } );
 
 	const wooActive = !! ( window.proofblocksWoo && window.proofblocksWoo.active );
+
+	/**
+	 * Number sources, filterable so another plugin can add its own
+	 * (ProofBlocks Pro: sales goal, recent sales). Its PHP side answers
+	 * proofblocks_counter_source_value; its settings live in the
+	 * sourceSettings attribute and its sidebar controls come from the
+	 * proofblocks.counter.sourceControls filter.
+	 */
+	const numberSources = applyFilters( 'proofblocks.counter.numberSources', [
+		{ value: 'manual', label: __( 'A number I enter', 'proofblocks' ) },
+		...( wooActive || WOO_NUMBER_KINDS[ numberSource ] ? [
+			{ value: 'wc_stock', label: __( 'How many are left in stock (WooCommerce)', 'proofblocks' ) },
+			{ value: 'wc_sold', label: __( 'How many have sold (WooCommerce)', 'proofblocks' ) },
+			{ value: 'wc_reviews', label: __( 'Number of reviews (WooCommerce)', 'proofblocks' ) },
+			{ value: 'wc_rating', label: __( 'Average star rating (WooCommerce)', 'proofblocks' ) },
+		] : [] ),
+	], { wooActive } );
+	const isCustomNumber = 'number' === mode && !! numberSource && 'manual' !== numberSource && ! WOO_NUMBER_KINDS[ numberSource ];
 	const wooKind = 'number' === mode ? WOO_NUMBER_KINDS[ numberSource ] : undefined;
 	const isWooNumber = !! wooKind;
 	const isWooCountdown = 'countdown' === mode && 'wc_sale' === countdownSource;
@@ -197,8 +275,13 @@ export default function Edit( { attributes, setAttributes } ) {
 	if ( isWooNumber ) {
 		const liveValue = 'rating' === wooKind ? live.ratingText : liveValueFor( wooKind, live );
 		previewValue = liveValue ? `${ numberPrefix }${ liveValue }${ numberSuffix }` : `${ numberPrefix }#${ numberSuffix }`;
+	} else if ( isCustomNumber ) {
+		previewValue = applyFilters( 'proofblocks.counter.previewValue', `${ numberPrefix }#${ numberSuffix }`, attributes );
 	} else if ( 'number' === mode ) {
 		previewValue = `${ numberPrefix }${ numberValue }${ numberSuffix }`;
+	} else if ( 'since' === mode ) {
+		const parts = sinceParts( attributes.sinceDate, attributes.sinceUnits );
+		previewValue = parts ? formatSince( parts, pageLocale() ) : __( 'Pick a start date', 'proofblocks' );
 	}
 	const showStars = 'rating' === wooKind && false !== attributes.ratingStars;
 	const starsWidth = live.rating ? Math.min( 100, ( live.rating / 5 ) * 100 ) : 0;
@@ -228,29 +311,46 @@ export default function Edit( { attributes, setAttributes } ) {
 						<Button variant={ 'countdown' === mode ? 'primary' : 'secondary' } onClick={ () => setAttributes( { mode: 'countdown' } ) }>
 							{ __( 'Countdown', 'proofblocks' ) }
 						</Button>
+						<Button variant={ 'since' === mode ? 'primary' : 'secondary' } onClick={ () => setAttributes( { mode: 'since' } ) }>
+							{ __( 'Time since', 'proofblocks' ) }
+						</Button>
 					</ButtonGroup>
 				</PanelBody>
 
-				{ 'number' === mode ? (
+				{ 'since' === mode && (
+					<PanelBody title={ __( 'Time since settings', 'proofblocks' ) }>
+						<TextControl
+							label={ __( 'Start date', 'proofblocks' ) }
+							type="datetime-local"
+							value={ attributes.sinceDate }
+							onChange={ ( value ) => setAttributes( { sinceDate: value } ) }
+							help={ __( 'For example when the shop opened. Shows "12 years 4 months" and stays correct by itself.', 'proofblocks' ) }
+						/>
+						<SelectControl
+							label={ __( 'Show as', 'proofblocks' ) }
+							value={ attributes.sinceUnits }
+							options={ SINCE_UNITS }
+							onChange={ ( value ) => setAttributes( { sinceUnits: value } ) }
+						/>
+					</PanelBody>
+				) }
+
+				{ 'since' === mode ? null : 'number' === mode ? (
 					<PanelBody title={ __( 'Number settings', 'proofblocks' ) }>
 						{ /* Same rule as the countdown source below: offered with WooCommerce active, kept visible on a block already set to it. */ }
-						{ ( wooActive || isWooNumber ) && (
+						{ ( numberSources.length > 1 || 'manual' !== numberSource ) && (
 							<SelectControl
 								label={ __( 'Number to show', 'proofblocks' ) }
 								value={ numberSource }
-								options={ [
-									{ value: 'manual', label: __( 'A number I enter', 'proofblocks' ) },
-									{ value: 'wc_stock', label: __( 'How many are left in stock (WooCommerce)', 'proofblocks' ) },
-									{ value: 'wc_sold', label: __( 'How many have sold (WooCommerce)', 'proofblocks' ) },
-									{ value: 'wc_reviews', label: __( 'Number of reviews (WooCommerce)', 'proofblocks' ) },
-									{ value: 'wc_rating', label: __( 'Average star rating (WooCommerce)', 'proofblocks' ) },
-								] }
+								options={ numberSources }
 								onChange={ ( value ) => setAttributes( { numberSource: value } ) }
 							/>
 						) }
-						{ isWooNumber ? (
+						{ isWooNumber && (
 							<WooSourceControls attributes={ attributes } setAttributes={ setAttributes } kind={ wooKind } live={ live } />
-						) : (
+						) }
+						{ isCustomNumber && applyFilters( 'proofblocks.counter.sourceControls', null, { attributes, setAttributes } ) }
+						{ ! isWooNumber && ! isCustomNumber && (
 							<TextControl
 								label={ __( 'Value', 'proofblocks' ) }
 								type="number"
@@ -283,20 +383,22 @@ export default function Edit( { attributes, setAttributes } ) {
 				) : (
 					<PanelBody title={ __( 'Countdown settings', 'proofblocks' ) }>
 						{ /* Offered only with WooCommerce active - but kept visible on a block already set to it, so it can be switched back. */ }
-						{ ( wooActive || 'wc_sale' === countdownSource ) && (
-							<SelectControl
-								label={ __( 'Count down to', 'proofblocks' ) }
-								value={ countdownSource }
-								options={ [
-									{ value: 'manual', label: __( 'A date I choose', 'proofblocks' ) },
-									{ value: 'wc_sale', label: __( 'When a WooCommerce sale ends', 'proofblocks' ) },
-								] }
-								onChange={ ( value ) => setAttributes( { countdownSource: value } ) }
-							/>
-						) }
-						{ 'wc_sale' === countdownSource ? (
+						<SelectControl
+							label={ __( 'Count down to', 'proofblocks' ) }
+							value={ countdownSource }
+							options={ [
+								{ value: 'manual', label: __( 'A date I choose', 'proofblocks' ) },
+								{ value: 'daily', label: __( 'A daily cut-off (e.g. order by 4 pm)', 'proofblocks' ) },
+								/* Offered only with WooCommerce active - but kept on a block already set to it, so it can be switched back. */
+								...( wooActive || 'wc_sale' === countdownSource ? [ { value: 'wc_sale', label: __( 'When a WooCommerce sale ends', 'proofblocks' ) } ] : [] ),
+							] }
+							onChange={ ( value ) => setAttributes( { countdownSource: value } ) }
+						/>
+						{ 'daily' === countdownSource && <DailyDeadlineControls attributes={ attributes } setAttributes={ setAttributes } /> }
+						{ 'wc_sale' === countdownSource && (
 							<WooSourceControls attributes={ attributes } setAttributes={ setAttributes } kind="sale" live={ live } />
-						) : (
+						) }
+						{ 'manual' === countdownSource && (
 							<TextControl
 								label={ __( 'Target date/time', 'proofblocks' ) }
 								type="datetime-local"

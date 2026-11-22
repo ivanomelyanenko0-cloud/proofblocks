@@ -3,7 +3,7 @@ Contributors: lukystile
 Tags: pricing table, call to action, countdown timer, animated counter, gutenberg blocks
 Requires at least: 6.5
 Tested up to: 7.1
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -33,6 +33,8 @@ Two blocks in one:
 
 * **Counter**: a number that counts up when it scrolls into view, with a prefix and suffix (`$`, `+`, `%`), adjustable speed, a label and an optional icon. Good for social proof such as customers served, projects shipped or years in business.
 * **Countdown**: a live countdown timer to any date, with your own message once it expires. Good for sales, launches and early-bird deadlines.
+* **Daily order cut-off**: "Order within 3:12:45 for same-day dispatch". Set the cut-off time, your working days and days off; the timer runs in your store's time zone, whatever the visitor's, and moves on to the next working day by itself.
+* **Time since**: "On the market for 12 years 4 months", counted from a date you pick, in years, months, days or down to the minute. It stays correct by itself, in the visitor's language.
 * **WooCommerce sale countdown** (optional): count down to when a product's sale really ends, read straight from the product (or one of its variations) instead of a date you type in. When the sale ends or changes, the countdown follows, even on cached pages. When there's no running sale, the block hides itself or shows your expired text. It never invents a deadline.
 * **WooCommerce stock counter** (optional): show how many of a product (or one variation, or all variations together) are really left, e.g. "Only 7 left". It follows your stock, even on cached pages. When stock isn't tracked or the product sells out, the block hides itself or shows your own text, such as "Sold out". It never invents a number.
 * **WooCommerce sales and reviews counters** (optional): show how many of a product have really sold ("1,240 sold"), how many reviews it has, or its average star rating with stars ("4.8 ★★★★★"), straight from WooCommerce. They follow the product even on cached pages. A product with no sales or reviews yet gets your fallback (hidden, or a text such as "Be the first to review") instead of a zero.
@@ -85,6 +87,10 @@ Install ProofBlocks, open a post or page in the block editor, add the **Pricing 
 
 Yes. The Counter / Countdown block can count down to any date, or, with WooCommerce, to the real end of a product's sale. It can also work as an animated number counter that counts up when it scrolls into view.
 
+= Can the countdown restart every day, like "order by 4 pm for same-day dispatch"? =
+
+Yes. Choose "A daily cut-off" under "Count down to", set the time and tick your working days. Add days off one per line: 2026-12-31 for a single date, 12-25 for the same day every year. The cut-off uses your site's time zone (Settings → General), and the next few weeks of cut-offs are built into the page, so a cached page still rolls over at the right moment.
+
 = Do I need WooCommerce? =
 
 No. WooCommerce is only needed for the optional sale countdown and stock counter. Without it, every block works as usual and those options simply aren't offered.
@@ -130,6 +136,12 @@ By default, nothing. If you want the plugin's settings removed when you delete i
 5. Building a Pricing Table in the Block Editor: design presets, colors, corners, card style and entrance animation in the sidebar.
 
 == Changelog ==
+
+= 1.3.0 =
+* New: Counter "Time since" mode. Shows how long ago a date was ("12 years 4 months"), in years and months, years only, months, days, or days, hours and minutes. It keeps itself up to date and is written in the visitor's language.
+* New: daily cut-off countdown. Counts down to a fixed time every working day ("order by 4 pm"), skips the days you choose as days off, and moves on to the next working day after the cut-off. It always uses your site's time zone.
+* For developers: the Counter's number sources can be extended. A plugin adds its source with the `proofblocks.counter.numberSources` and `proofblocks.counter.sourceControls` editor filters and answers `proofblocks_counter_source_value` in PHP; settings go in the new `sourceSettings` attribute.
+* Fix: markup an extension adds to a Counter no longer loses amounts written with a dollar sign ("$351").
 
 = 1.2.0 =
 * Counter can now show three more real numbers from a WooCommerce product: units sold, number of reviews, and average star rating. Pick them under "Number to show".

@@ -5,11 +5,13 @@
   "title": "Counter / Countdown",
   "category": "proofblocks",
   "icon": "clock",
-  "description": "An animated number counter or a countdown to a date.",
+  "description": "An animated number counter, a countdown to a date or daily cut-off, or the time since a date.",
   "keywords": [
     "counter",
     "countdown",
-    "timer"
+    "timer",
+    "since",
+    "deadline"
   ],
   "textdomain": "proofblocks",
   "attributes": {
@@ -48,6 +50,35 @@
     "countdownSource": {
       "type": "string",
       "default": "manual"
+    },
+    "sinceDate": {
+      "type": "string",
+      "default": ""
+    },
+    "sinceUnits": {
+      "type": "string",
+      "default": "ym"
+    },
+    "dailyCutoff": {
+      "type": "string",
+      "default": "16:00"
+    },
+    "dailyDays": {
+      "type": "array",
+      "default": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "items": {
+        "type": "integer"
+      }
+    },
+    "dailyHolidays": {
+      "type": "string",
+      "default": ""
     },
     "productId": {
       "type": "number",
@@ -88,6 +119,10 @@
     "liveShowAtLeast": {
       "type": "number",
       "default": 0
+    },
+    "sourceSettings": {
+      "type": "object",
+      "default": {}
     },
     "label": {
       "type": "string",
