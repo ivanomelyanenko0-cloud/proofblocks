@@ -99,8 +99,36 @@
     "textStyle": {
       "type": "string",
       "default": "normal"
+    },
+    "contentSource": {
+      "type": "string",
+      "default": "manual"
+    },
+    "productId": {
+      "type": "number",
+      "default": 0
+    },
+    "productFields": {
+      "type": "array",
+      "default": [
+        "heading",
+        "text",
+        "image",
+        "cta"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "productFallback": {
+      "type": "string",
+      "default": "manual"
     }
   },
+  "usesContext": [
+    "postId",
+    "postType"
+  ],
   "supports": {
     "html": false,
     "align": [

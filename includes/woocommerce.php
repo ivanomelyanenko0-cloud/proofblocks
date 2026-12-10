@@ -276,6 +276,62 @@ function prfbl_wc_format_rating( $rating ) {
 }
 
 /**
+ * What a Banner set to take its content from a product shows: the
+ * product's name, a short plain-text description, its main image and a
+ * link to it. Another plugin can supply its own copy for the product
+ * through the `proofblocks_banner_product_fields` filter (IntelliDesc
+ * uses it for AI-written banner text), and says so by changing `source`.
+ *
+ * Only what the product page already shows to everyone; never prices or
+ * stock, which go stale in a cached page.
+ *
+ * @param int   $product_id
+ * @param array $attributes Banner block attributes.
+ * @return array{heading:string,text:string,cta_text:string,cta_url:string,image_id:int,source:string}|null
+ *         Null when there is no public product to take content from.
+ */
+function prfbl_wc_banner_fields( $product_id, $attributes = array() ) {
+	$product = prfbl_wc_public_product( $product_id );
+	if ( ! $product || post_password_required( $product->get_id() ) || 'hidden' === $product->get_catalog_visibility() ) {
+		return null;
+	}
+
+	$description = $product->get_short_description();
+	if ( '' === trim( wp_strip_all_tags( $description ) ) ) {
+		$description = $product->get_description();
+	}
+	$description = wp_trim_words( wp_strip_all_tags( strip_shortcodes( $description ) ), 30 );
+
+	$fields = array(
+		'heading'  => $product->get_name(),
+		'text'     => $description,
+		'cta_text' => __( 'Shop now', 'proofblocks' ),
+		'cta_url'  => $product->get_permalink(),
+		'image_id' => (int) $product->get_image_id(),
+		'source'   => 'woocommerce',
+	);
+
+	/**
+	 * Banner content taken from a product.
+	 *
+	 * @param array $fields     heading, text, cta_text (plain text), cta_url, image_id (attachment ID), source (slug of who supplied the copy).
+	 * @param int   $product_id Product the banner is about.
+	 * @param array $attributes Banner block attributes.
+	 */
+	$filtered = apply_filters( 'proofblocks_banner_product_fields', $fields, $product->get_id(), $attributes );
+	$filtered = is_array( $filtered ) ? array_merge( $fields, $filtered ) : $fields;
+
+	return array(
+		'heading'  => wp_strip_all_tags( (string) $filtered['heading'] ),
+		'text'     => wp_strip_all_tags( (string) $filtered['text'] ),
+		'cta_text' => wp_strip_all_tags( (string) $filtered['cta_text'] ),
+		'cta_url'  => esc_url_raw( (string) $filtered['cta_url'] ),
+		'image_id' => absint( $filtered['image_id'] ),
+		'source'   => sanitize_key( (string) $filtered['source'] ),
+	);
+}
+
+/**
  * Units sold isn't something WooCommerce shows visitors, so the public
  * endpoint only reveals it for a product a published Counter asks about:
  * the block's markup carries this signature, and the endpoint checks it.
@@ -353,8 +409,16 @@ function prfbl_wc_register_rest_route() {
 				// Editors see it in the block sidebar before the block is published.
 				$editor = ! $signed && current_user_can( 'edit_posts' );
 
+				$banner = prfbl_wc_banner_fields( $product_id );
+				if ( $banner ) {
+					$image                = $banner['image_id'] ? wp_get_attachment_image_src( $banner['image_id'], 'large' ) : false;
+					$banner['image_url']  = $image ? $image[0] : '';
+					$banner['image_alt']  = $banner['image_id'] ? (string) get_post_meta( $banner['image_id'], '_wp_attachment_image_alt', true ) : '';
+				}
+
 				$response = new WP_REST_Response(
 					array(
+						'banner'     => $banner,
 						'saleEnd'    => null === $end ? null : gmdate( 'c', $end ),
 						'stock'      => prfbl_wc_get_stock( $product_id, (int) $request['variation'] ),
 						'sold'       => $signed || $editor ? prfbl_wc_get_units_sold( $product_id ) : null,
@@ -387,11 +451,13 @@ function prfbl_wc_editor_data() {
 		'reviewsHidden' => prfbl_wc_active() && ! prfbl_wc_reviews_public(),
 		'ratingsHidden' => prfbl_wc_active() && ! prfbl_wc_reviews_public( true ),
 	);
-	wp_add_inline_script(
-		prfbl_get_block_editor_script_handle( 'proofblocks/counter' ),
-		'window.proofblocksWoo = ' . wp_json_encode( $data ) . ';',
-		'before'
-	);
+	foreach ( array( 'proofblocks/counter', 'proofblocks/banner' ) as $block_name ) {
+		wp_add_inline_script(
+			prfbl_get_block_editor_script_handle( $block_name ),
+			'window.proofblocksWoo = ' . wp_json_encode( $data ) . ';',
+			'before'
+		);
+	}
 }
 add_action( 'enqueue_block_editor_assets', 'prfbl_wc_editor_data' );
 

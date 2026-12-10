@@ -45,6 +45,9 @@ function prfbl_get_extension_points() {
 			'proofblocks_banner_render_body'               => 'filter',
 			// (array $atts, array $attrs) => array   Banner wrapper HTML attributes.
 			'proofblocks_banner_container_attributes'      => 'filter',
+			// (array $fields, int $product_id, array $attrs) => array   Banner content taken from a product (since 1.4.0):
+			// heading, text, cta_text, cta_url, image_id, source. See prfbl_wc_banner_fields().
+			'proofblocks_banner_product_fields'            => 'filter',
 			// (string $html, array $attrs) => string   Counter extra markup; also where Pro enqueues its odometer script.
 			'proofblocks_counter_render_extra'             => 'filter',
 			// (array $atts, array $attrs) => array   extra data-* attributes on the Counter wrapper.

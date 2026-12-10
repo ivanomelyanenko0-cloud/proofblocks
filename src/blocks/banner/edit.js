@@ -10,8 +10,9 @@ import {
 import { PanelBody, ButtonGroup, Button, ToggleControl } from '@wordpress/components';
 import { TokenSwatches, ShapeControl, AnimationControl, FontControl, TextStyleControl } from '../../shared/editor-controls';
 import { DesignPresetPicker } from '../../shared/design-presets';
+import ProductSourcePanel, { useBannerProduct, sourceLabel } from './product-source';
 
-export default function Edit( { attributes, setAttributes } ) {
+export default function Edit( { attributes, setAttributes, context } ) {
 	const {
 		mediaId,
 		mediaUrl,
@@ -28,7 +29,17 @@ export default function Edit( { attributes, setAttributes } ) {
 		animation,
 		font,
 		textStyle,
+		contentSource,
+		productId,
+		productFields,
 	} = attributes;
+
+	const wooActive = !! ( window.proofblocksWoo && window.proofblocksWoo.active );
+	const fromProduct = wooActive && 'product' === contentSource;
+	const previewId = productId || ( context && 'product' === context.postType ? context.postId : 0 );
+	const preview = useBannerProduct( fromProduct ? previewId : 0 );
+	const productBanner = fromProduct ? preview.banner : null;
+	const fromProductPart = ( part ) => !! productBanner && Array.isArray( productFields ) && productFields.includes( part );
 
 	const className = [
 		`proofblocks-token-${ token }`,
@@ -45,6 +56,9 @@ export default function Edit( { attributes, setAttributes } ) {
 	return (
 		<>
 			<InspectorControls>
+				{ wooActive && (
+					<ProductSourcePanel attributes={ attributes } setAttributes={ setAttributes } preview={ preview } />
+				) }
 				<PanelBody title={ __( 'Layout', 'proofblocks' ) }>
 					<ButtonGroup>
 						<Button variant={ 'img-left' === layout ? 'primary' : 'secondary' } onClick={ () => setAttributes( { layout: 'img-left' } ) }>
@@ -93,6 +107,9 @@ export default function Edit( { attributes, setAttributes } ) {
 			</InspectorControls>
 			<div { ...blockProps }>
 				<div className="proofblocks-banner__media">
+					{ fromProductPart( 'image' ) && productBanner.image_url ? (
+						<img src={ productBanner.image_url } alt={ productBanner.image_alt } />
+					) : (
 					<MediaUploadCheck>
 						<MediaUpload
 							onSelect={ ( media ) => setAttributes( { mediaId: media.id, mediaUrl: media.url, mediaAlt: media.alt || '' } ) }
@@ -105,8 +122,15 @@ export default function Edit( { attributes, setAttributes } ) {
 							}
 						/>
 					</MediaUploadCheck>
+					) }
 				</div>
 				<div className="proofblocks-banner__body">
+					{ productBanner && (
+						<p className="proofblocks-banner__source">{ sourceLabel( productBanner.source ) }</p>
+					) }
+					{ fromProductPart( 'heading' ) ? (
+						<h2 className="proofblocks-banner__heading">{ productBanner.heading }</h2>
+					) : (
 					<RichText
 						tagName="h2"
 						className="proofblocks-banner__heading"
@@ -115,6 +139,10 @@ export default function Edit( { attributes, setAttributes } ) {
 						onChange={ ( value ) => setAttributes( { heading: value } ) }
 						allowedFormats={ [] }
 					/>
+					) }
+					{ fromProductPart( 'text' ) ? (
+						<p className="proofblocks-banner__text">{ productBanner.text }</p>
+					) : (
 					<RichText
 						tagName="p"
 						className="proofblocks-banner__text"
@@ -122,10 +150,11 @@ export default function Edit( { attributes, setAttributes } ) {
 						value={ text }
 						onChange={ ( value ) => setAttributes( { text: value } ) }
 					/>
+					) }
 					<RichText
 						tagName="span"
 						className="proofblocks-banner__cta"
-						placeholder={ __( 'Call to action', 'proofblocks' ) }
+						placeholder={ fromProductPart( 'cta' ) ? productBanner.cta_text : __( 'Call to action', 'proofblocks' ) }
 						value={ ctaText }
 						onChange={ ( value ) => setAttributes( { ctaText: value } ) }
 						allowedFormats={ [] }

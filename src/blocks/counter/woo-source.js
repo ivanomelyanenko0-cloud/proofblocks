@@ -1,9 +1,10 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { useEffect, useState } from '@wordpress/element';
-import { ComboboxControl, SelectControl, TextControl, ToggleControl, Notice } from '@wordpress/components';
+import { SelectControl, TextControl, ToggleControl, Notice } from '@wordpress/components';
 import { decodeEntities } from '@wordpress/html-entities';
 import { dateI18n, getSettings } from '@wordpress/date';
 import apiFetch from '@wordpress/api-fetch';
+import { ProductPicker, useProduct } from '../../shared/product-picker';
 
 /**
  * WooCommerce source controls, shared by the countdown ("when this sale
@@ -16,31 +17,9 @@ import apiFetch from '@wordpress/api-fetch';
  * editor shows exactly what visitors get.
  */
 
-function productOption( product ) {
-	return { value: product.id, label: decodeEntities( product.name ) };
-}
-
 function variationLabel( variation ) {
 	const parts = ( variation.attributes || [] ).map( ( attr ) => attr.value ).filter( Boolean );
 	return parts.length ? decodeEntities( parts.join( ' / ' ) ) : sprintf( /* translators: %d: variation ID. */ __( 'Variation #%d', 'proofblocks' ), variation.id );
-}
-
-function useProduct( productId ) {
-	const [ product, setProduct ] = useState( null );
-	useEffect( () => {
-		if ( ! productId ) {
-			setProduct( null );
-			return;
-		}
-		let cancelled = false;
-		apiFetch( { path: `/wc/store/v1/products/${ productId }` } )
-			.then( ( data ) => ! cancelled && setProduct( data ) )
-			.catch( () => ! cancelled && setProduct( null ) );
-		return () => {
-			cancelled = true;
-		};
-	}, [ productId ] );
-	return product;
 }
 
 /**
@@ -140,22 +119,6 @@ function statusText( kind, productId, live ) {
 export default function WooSourceControls( { attributes, setAttributes, kind = 'sale', live } ) {
 	const { productId, variationId, wcFallback, wcEmptyText } = attributes;
 	const product = useProduct( productId );
-	const [ options, setOptions ] = useState( [] );
-
-	const search = ( term ) => {
-		apiFetch( { path: `/wc/store/v1/products?per_page=20&search=${ encodeURIComponent( term || '' ) }` } )
-			.then( ( data ) => setOptions( data.map( productOption ) ) )
-			.catch( () => setOptions( [] ) );
-	};
-
-	useEffect( () => {
-		search( '' );
-	}, [] );
-
-	const comboOptions = product && ! options.some( ( option ) => option.value === product.id )
-		? [ productOption( product ), ...options ]
-		: options;
-
 	// Sales and reviews belong to the product as a whole: WooCommerce doesn't count them per variation.
 	const perVariation = 'stock' === kind || 'sale' === kind;
 	const variations = perVariation && product && product.variations ? product.variations : [];
@@ -174,12 +137,10 @@ export default function WooSourceControls( { attributes, setAttributes, kind = '
 
 	return (
 		<>
-			<ComboboxControl
-				label={ __( 'Product', 'proofblocks' ) }
-				value={ productId || null }
-				options={ comboOptions }
-				onFilterValueChange={ search }
-				onChange={ ( value ) => setAttributes( { productId: Number( value ) || 0, variationId: 0 } ) }
+			<ProductPicker
+				productId={ productId }
+				product={ product }
+				onChange={ ( value ) => setAttributes( { productId: value, variationId: 0 } ) }
 				help={ __( 'Leave empty to use the current product.', 'proofblocks' ) }
 			/>
 			{ variations.length > 0 && (

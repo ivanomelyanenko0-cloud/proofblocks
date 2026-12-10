@@ -2,8 +2,8 @@
 Contributors: lukystile
 Tags: pricing table, call to action, countdown timer, animated counter, gutenberg blocks
 Requires at least: 6.5
-Tested up to: 7.1
-Stable tag: 1.3.0
+Tested up to: 7.2
+Stable tag: 1.4.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -27,6 +27,8 @@ A responsive pricing table: plan columns with a name, price and billing period, 
 
 **Banner / CTA**
 A call to action banner with an image, heading, text and button, for promotions, announcements, lead magnets or product launches. You can put the image on the left, right or top, and align the text left or centre.
+
+* **Banner from a WooCommerce product** (optional): pick a product, or let the banner use the product of the page or product template it sits on, and it takes the product's name, short description, main image and link. Choose which parts come from the product; the rest stays yours. When the product changes, the banner follows. No prices or stock in the banner, so a cached page never shows an old price.
 
 **Counter / Countdown**
 Two blocks in one:
@@ -78,6 +80,10 @@ This plugin does not connect to any external service. No data leaves your site. 
 4. Pick a design preset in the block's Style panel and start editing.
 
 == Frequently Asked Questions ==
+
+= Can a banner show a WooCommerce product? =
+
+Yes. In the Banner's **Content source** panel choose "A WooCommerce product", then pick one, or leave it empty to use the product of the page or product template the banner is on. Tick which parts come from the product (name, short description, image, button link). If the product is deleted, unpublished or hidden from the catalog, the banner shows what you typed, or hides itself if you prefer.
 
 = How do I add a pricing table in WordPress without a page builder? =
 
@@ -136,6 +142,12 @@ By default, nothing. If you want the plugin's settings removed when you delete i
 5. Building a Pricing Table in the Block Editor: design presets, colors, corners, card style and entrance animation in the sidebar.
 
 == Changelog ==
+
+= 1.4.0 =
+* New: the Banner can take its content from a WooCommerce product: name, short description, main image and a button that links to the product. Pick a product or use the current one in product templates and Query Loops; choose which parts come from the product.
+* When there is no product to show (WooCommerce off, product deleted, unpublished or hidden), the banner shows your own content or hides, as you choose.
+* For developers: `proofblocks_banner_product_fields` filter to supply banner copy for a product (heading, text, cta_text, cta_url, image_id, source). The `proofblocks/v1/wc-product/{id}` endpoint now also returns the banner content.
+* Existing banners are unchanged.
 
 = 1.3.0 =
 * New: Counter "Time since" mode. Shows how long ago a date was ("12 years 4 months"), in years and months, years only, months, days, or days, hours and minutes. It keeps itself up to date and is written in the visitor's language.
