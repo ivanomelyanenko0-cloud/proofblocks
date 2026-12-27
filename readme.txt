@@ -149,7 +149,10 @@ By default, nothing. If you want the plugin's settings removed when you delete i
 2. The same Pricing Table with the Playful preset: pill buttons, shadowed cards and a corner ribbon.
 3. A Banner / CTA block with an image, headline and button.
 4. Counter blocks showing key numbers, each with an icon and label.
-5. Building a Pricing Table in the Block Editor: design presets, colors, corners, card style and entrance animation in the sidebar.
+5. Building a Pricing Table in the Block Editor: design presets, colors, corners and card style in the sidebar.
+6. Plans taken from WooCommerce products: name, price and sale price follow the product, and the button adds it to the cart.
+7. A Countdown block above a Banner filled in from a WooCommerce product.
+8. Choosing the WooCommerce product a plan comes from.
 
 == Changelog ==
 
