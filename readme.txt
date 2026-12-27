@@ -3,7 +3,7 @@ Contributors: lukystile
 Tags: pricing table, call to action, countdown timer, animated counter, gutenberg blocks
 Requires at least: 6.5
 Tested up to: 7.2
-Stable tag: 1.4.0
+Stable tag: 1.5.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -24,6 +24,8 @@ Pricing plans, a promo banner, a "10,000+ happy customers" counter: these are th
 
 **Pricing Table**
 A responsive pricing table: plan columns with a name, price and billing period, a feature list, and a CTA button per plan (with an optional new-tab link). Each column is its own native block, so you can reorder, duplicate or restyle plans individually. You can highlight your best plan with a custom badge and a border glow, ribbon or scale effect.
+
+* **WooCommerce pricing table** (optional): point a plan at a product and its name, price and button come from WooCommerce. While the product is on sale the plan shows the sale price with the regular one struck through; the button puts the product in the cart and opens the cart or the checkout; when it sells out, the button turns into "Out of stock" (or your own text). Change the price in WooCommerce and every pricing table follows, even on cached pages.
 
 **Banner / CTA**
 A call to action banner with an image, heading, text and button, for promotions, announcements, lead magnets or product launches. You can put the image on the left, right or top, and align the text left or centre.
@@ -81,6 +83,14 @@ This plugin does not connect to any external service. No data leaves your site. 
 
 == Frequently Asked Questions ==
 
+= Can I make a pricing table from WooCommerce products? =
+
+Yes. Select a plan, open its **WooCommerce product** panel, choose "A WooCommerce product" and pick one. Tick what comes from the product: the plan name, the price, the button. The feature list, badge and billing period stay yours. A product with several prices shows "From" the lowest one, and its button opens the product page, where the options are chosen. If the product is deleted or unpublished, the plan hides itself or shows what you typed, as you prefer.
+
+= Will a cached page show an old price? =
+
+No. The page is built with the current price, and for visitors the block then asks your site whether the product changed since. If the price, sale, stock or name is different, the plan is corrected on the spot.
+
 = Can a banner show a WooCommerce product? =
 
 Yes. In the Banner's **Content source** panel choose "A WooCommerce product", then pick one, or leave it empty to use the product of the page or product template the banner is on. Tick which parts come from the product (name, short description, image, button link). If the product is deleted, unpublished or hidden from the catalog, the banner shows what you typed, or hides itself if you prefer.
@@ -99,7 +109,7 @@ Yes. Choose "A daily cut-off" under "Count down to", set the time and tick your 
 
 = Do I need WooCommerce? =
 
-No. WooCommerce is only needed for the optional sale countdown and stock counter. Without it, every block works as usual and those options simply aren't offered.
+No. WooCommerce is only needed for the options that read a product: plans, banners and counters. Without it, every block works as usual and those options simply aren't offered.
 
 = Will the sale countdown or stock counter be wrong on a cached page? =
 
@@ -142,6 +152,14 @@ By default, nothing. If you want the plugin's settings removed when you delete i
 5. Building a Pricing Table in the Block Editor: design presets, colors, corners, card style and entrance animation in the sidebar.
 
 == Changelog ==
+
+= 1.5.0 =
+* New: Pricing Table plans can follow a WooCommerce product. The plan's name, price, sale price (with the regular price struck through), button and out-of-stock state come from the product. Choose which of them do; the rest stays what you type.
+* The button adds the product to the cart and opens the cart or the checkout, or opens the product page. Reloading the cart afterwards doesn't add the product a second time.
+* Prices, sales and stock are re-checked on page load, so they stay right on cached pages. Prices follow the shop's own tax display.
+* When there is no product to show (WooCommerce off, product deleted or unpublished), the plan hides or shows what you typed.
+* For developers: `proofblocks_wc_plan` and `proofblocks_pricing_column_product` filters, a `proofblocks:plan` browser event, and `plan` in the `proofblocks/v1/wc-product/{id}` response.
+* Existing pricing tables are unchanged.
 
 = 1.4.0 =
 * New: the Banner can take its content from a WooCommerce product: name, short description, main image and a button that links to the product. Pick a product or use the current one in product templates and Query Loops; choose which parts come from the product.

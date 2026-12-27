@@ -4,6 +4,7 @@ import { Button, PanelBody, RadioControl, ToggleControl } from '@wordpress/compo
 // Unused today (no icon field on this block) - kept because the original
 // bundle imports it too, evaluating each icon's __() label as a side effect.
 import '../../../shared/icons';
+import PlanProductPanel, { usePlan } from './product-source';
 
 function CheckIcon() {
 	return (
@@ -24,6 +25,12 @@ function CrossIcon() {
 export default function Edit( { attributes, setAttributes } ) {
 	const { planName, price, period, features, isPopular, badgeText, popularStyle, ctaUrl, ctaNewTab, ctaText } = attributes;
 
+	const preview = usePlan( attributes );
+	const { plan } = preview;
+	// The plan while the given part of the column comes from the product, else null.
+	const fromProduct = ( part ) => ( plan && ( attributes.productParts || [] ).includes( part ) ? plan : null );
+	const buttonPlan = fromProduct( 'cta' );
+
 	const blockProps = useBlockProps( {
 		className: isPopular
 			? [ 'is-popular', 'border-glow' !== popularStyle ? `popular-style-${ popularStyle }` : null ].filter( Boolean ).join( ' ' )
@@ -39,6 +46,7 @@ export default function Edit( { attributes, setAttributes } ) {
 	return (
 		<>
 			<InspectorControls>
+				<PlanProductPanel attributes={ attributes } setAttributes={ setAttributes } preview={ preview } />
 				<PanelBody title={ __( 'Badge', 'proofblocks' ) }>
 					<ToggleControl
 						label={ __( 'Mark as popular', 'proofblocks' ) }
@@ -68,8 +76,14 @@ export default function Edit( { attributes, setAttributes } ) {
 					) }
 				</PanelBody>
 				<PanelBody title={ __( 'Call to Action', 'proofblocks' ) }>
-					<p>{ __( 'Link URL', 'proofblocks' ) }</p>
-					<URLInput value={ ctaUrl } onChange={ ( value ) => setAttributes( { ctaUrl: value } ) } />
+					{ buttonPlan ? (
+						<p>{ __( 'The link comes from the product.', 'proofblocks' ) }</p>
+					) : (
+						<>
+							<p>{ __( 'Link URL', 'proofblocks' ) }</p>
+							<URLInput value={ ctaUrl } onChange={ ( value ) => setAttributes( { ctaUrl: value } ) } />
+						</>
+					) }
 					<ToggleControl
 						label={ __( 'Open in new tab', 'proofblocks' ) }
 						checked={ !! ctaNewTab }
@@ -81,32 +95,45 @@ export default function Edit( { attributes, setAttributes } ) {
 				{ isPopular && (
 					<span className="proofblocks-column__badge">{ badgeText || __( 'Popular', 'proofblocks' ) }</span>
 				) }
-				<RichText
-					tagName="h3"
-					className="proofblocks-column__name"
-					placeholder={ __( 'Plan name', 'proofblocks' ) }
-					value={ planName }
-					onChange={ ( value ) => setAttributes( { planName: value } ) }
-					allowedFormats={ [] }
-				/>
-				<div className="proofblocks-column__price-row">
+				{ fromProduct( 'name' ) ? (
+					<h3 className="proofblocks-column__name">{ plan.name }</h3>
+				) : (
 					<RichText
-						tagName="span"
-						className="proofblocks-column__price"
-						placeholder="19"
-						value={ price }
-						onChange={ ( value ) => setAttributes( { price: value } ) }
+						tagName="h3"
+						className="proofblocks-column__name"
+						placeholder={ __( 'Plan name', 'proofblocks' ) }
+						value={ planName }
+						onChange={ ( value ) => setAttributes( { planName: value } ) }
 						allowedFormats={ [] }
 					/>
+				) }
+				<div className="proofblocks-column__price-row">
+					{ fromProduct( 'price' ) ? (
+						<>
+							{ plan.regular && <del className="proofblocks-column__price-was">{ plan.regular }</del> }
+							{ plan.prefix && <span className="proofblocks-column__price-prefix">{ plan.prefix }</span> }
+							<span className="proofblocks-column__price">{ plan.price }</span>
+						</>
+					) : (
+						<RichText
+							tagName="span"
+							className="proofblocks-column__price"
+							placeholder="19"
+							value={ price }
+							onChange={ ( value ) => setAttributes( { price: value } ) }
+							allowedFormats={ [] }
+						/>
+					) }
 					<RichText
 						tagName="span"
 						className="proofblocks-column__period"
-						placeholder={ __( '/mo', 'proofblocks' ) }
+						placeholder={ ( fromProduct( 'price' ) && plan.period ) || __( '/mo', 'proofblocks' ) }
 						value={ period }
 						onChange={ ( value ) => setAttributes( { period: value } ) }
 						allowedFormats={ [] }
 					/>
 				</div>
+				{ fromProduct( 'price' ) && plan.note && <p className="proofblocks-column__plan-note">{ plan.note }</p> }
 				<ul className="proofblocks-column__features">
 					{ features.map( ( feature, index ) => (
 						<li className="proofblocks-column__feature" key={ index }>
@@ -141,13 +168,18 @@ export default function Edit( { attributes, setAttributes } ) {
 				</Button>
 				<RichText
 					tagName="span"
-					className={ 'proofblocks-column__cta' + ( ctaText ? '' : ' is-empty-placeholder' ) }
-					placeholder={ __( 'Get Started', 'proofblocks' ) }
+					className={ 'proofblocks-column__cta' + ( ctaText || buttonPlan ? '' : ' is-empty-placeholder' ) }
+					placeholder={ buttonPlan ? buttonPlan.buttonText : __( 'Get Started', 'proofblocks' ) }
 					value={ ctaText }
 					onChange={ ( value ) => setAttributes( { ctaText: value } ) }
 					allowedFormats={ [] }
 				/>
-				{ ! ctaText && (
+				{ buttonPlan && ! buttonPlan.available && (
+					<p className="proofblocks-column__cta-hint">
+						{ __( 'Out of stock right now: visitors see the out-of-stock text instead of this button.', 'proofblocks' ) }
+					</p>
+				) }
+				{ ! ctaText && ! buttonPlan && (
 					<p className="proofblocks-column__cta-hint">
 						{ __( 'Empty - no button will show on the published page until you type a label here.', 'proofblocks' ) }
 					</p>

@@ -32,13 +32,13 @@ function prfbl_get_extension_points() {
 			'proofblocks_active_token_set'                 => 'filter',
 			// (array $atts, array $block_attrs) => array   Pricing Table wrapper HTML attributes.
 			// Pro also uses this as its enqueue seam for pricing-table-only
-			// assets (badge animation CSS, billing-toggle script) - the
-			// pricing-column child block is static-only (no render_callback),
-			// so there is no PHP-side hook that fires per-column; anything
-			// Pro needs applied to columns (badge animation, etc.) is done
-			// via CSS targeting .wp-block-proofblocks-pricing-column, enqueued
-			// from here instead.
+			// assets (badge animation CSS, billing-toggle script).
 			'proofblocks_pricing_table_wrapper_attributes' => 'filter',
+			// (array $source, array $column_attrs) => array   which product and variation a plan follows (since 1.5.0).
+			'proofblocks_pricing_column_product'           => 'filter',
+			// (array $plan, WC_Product $product) => array   what a plan bound to a product shows (since 1.5.0): name, price,
+			// regular, period, note, buttonText, urls. See prfbl_wc_plan().
+			'proofblocks_wc_plan'                          => 'filter',
 			// (array $layouts) => array   extra Banner layout slug => label pairs.
 			'proofblocks_banner_layouts'                   => 'filter',
 			// (string $html, array $attrs) => string   Banner body markup.

@@ -394,6 +394,10 @@ function prfbl_wc_register_rest_route() {
 					'default'           => '',
 					'sanitize_callback' => 'sanitize_key',
 				),
+				'locale'    => array(
+					'default'           => '',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
 			),
 			'callback'            => function ( WP_REST_Request $request ) {
 				$product_id = (int) $request['id'];
@@ -401,6 +405,12 @@ function prfbl_wc_register_rest_route() {
 
 				if ( ! $product || 'publish' !== $product->get_status() || post_password_required( $product_id ) ) {
 					return new WP_Error( 'proofblocks_no_product', __( 'Product not found.', 'proofblocks' ), array( 'status' => 404 ) );
+				}
+
+				// Texts in the language of the page that asks (only installed ones).
+				$locale = (string) $request['locale'];
+				if ( $locale && determine_locale() !== $locale && ( 'en_US' === $locale || in_array( $locale, get_available_languages(), true ) ) ) {
+					switch_to_locale( $locale );
 				}
 
 				$end    = prfbl_wc_get_sale_end( $product_id, (int) $request['variation'] );
@@ -419,6 +429,7 @@ function prfbl_wc_register_rest_route() {
 				$response = new WP_REST_Response(
 					array(
 						'banner'     => $banner,
+						'plan'       => prfbl_wc_plan( $product_id, (int) $request['variation'] ),
 						'saleEnd'    => null === $end ? null : gmdate( 'c', $end ),
 						'stock'      => prfbl_wc_get_stock( $product_id, (int) $request['variation'] ),
 						'sold'       => $signed || $editor ? prfbl_wc_get_units_sold( $product_id ) : null,
@@ -451,7 +462,7 @@ function prfbl_wc_editor_data() {
 		'reviewsHidden' => prfbl_wc_active() && ! prfbl_wc_reviews_public(),
 		'ratingsHidden' => prfbl_wc_active() && ! prfbl_wc_reviews_public( true ),
 	);
-	foreach ( array( 'proofblocks/counter', 'proofblocks/banner' ) as $block_name ) {
+	foreach ( array( 'proofblocks/counter', 'proofblocks/banner', 'proofblocks/pricing-column' ) as $block_name ) {
 		wp_add_inline_script(
 			prfbl_get_block_editor_script_handle( $block_name ),
 			'window.proofblocksWoo = ' . wp_json_encode( $data ) . ';',

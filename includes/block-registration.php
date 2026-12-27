@@ -15,9 +15,10 @@ function prfbl_register_blocks() {
 		array( 'render_callback' => 'prfbl_render_pricing_table' )
 	);
 
-	// Static only - no render_callback (see plan: pricing-column never
-	// needs server-side rendering, the toggle interaction is client-side).
-	register_block_type( PRFBL_PLUGIN_DIR . 'build/blocks/pricing-table/column' );
+	register_block_type(
+		PRFBL_PLUGIN_DIR . 'build/blocks/pricing-table/column',
+		array( 'render_callback' => 'prfbl_render_pricing_column' )
+	);
 
 	register_block_type(
 		PRFBL_PLUGIN_DIR . 'build/blocks/banner',

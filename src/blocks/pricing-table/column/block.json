@@ -53,6 +53,37 @@
     "ctaNewTab": {
       "type": "boolean",
       "default": false
+    },
+    "priceSource": {
+      "type": "string",
+      "default": "manual"
+    },
+    "productId": {
+      "type": "number",
+      "default": 0
+    },
+    "productParts": {
+      "type": "array",
+      "default": [
+        "name",
+        "price",
+        "cta"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "productAction": {
+      "type": "string",
+      "default": "cart"
+    },
+    "productFallback": {
+      "type": "string",
+      "default": "hide"
+    },
+    "soldOutText": {
+      "type": "string",
+      "default": ""
     }
   },
   "usesContext": [

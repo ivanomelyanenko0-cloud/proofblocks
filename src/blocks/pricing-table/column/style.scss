@@ -113,3 +113,43 @@
 	padding: .6em 1.5em;
 	text-decoration: none;
 }
+
+// Plans that follow a WooCommerce product (includes/pricing-product.php).
+.proofblocks-column__price-was {
+	font-size: 1.25em;
+	margin-right: .4em;
+	opacity: .75;
+}
+
+.proofblocks-column__price-prefix {
+	margin-right: .4em;
+}
+
+.proofblocks-column__plan-note {
+	font-size: .85em;
+	margin: -.5em 0 1em;
+}
+
+.proofblocks-column__cta.is-sold-out {
+	background: transparent;
+	border: 1px solid currentColor;
+	color: inherit;
+	opacity: .75;
+}
+
+// The rules above set display, which would beat the hidden attribute.
+.wp-block-proofblocks-pricing-column [hidden] {
+	display: none;
+}
+
+.proofblocks-sr {
+	border: 0;
+	clip-path: inset(50%);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	white-space: nowrap;
+	width: 1px;
+}
